@@ -45,3 +45,12 @@
 .video-js.tvo-no-transcript .vjs-transcript-control {
     display: none !important;
 }
+
+/*
+ * Fullscreen: remove Transcript from the layout entirely so no empty
+ * gap is left in the control bar. display:none also removes it from
+ * keyboard navigation and screen readers.
+ */
+.video-js.vjs-fullscreen .vjs-transcript-control {
+    display: none !important;
+}

@@ -4,9 +4,34 @@ videojs.registerPlugin('bc_player7_controlbar', function () {
     var timeout = null;
 
     /*
-     * A transcript exists only if the video has a metadata track
-     * labelled "Description". Thumbnail tracks are also kind=metadata,
-     * so the label check is required.
+     * Metadata track labels that count as a transcript, in lowercase
+     * with accents removed. "Description" is the same word in English
+     * and French. Thumbnail tracks are also kind=metadata but use the
+     * label "thumbnails", so they are not matched. Caption tracks use
+     * kind=captions, so they are not matched either.
+     */
+    var TRANSCRIPT_LABELS = [
+        'description',
+        'english',
+        'anglais',
+        'french',
+        'francais'
+    ];
+
+    /*
+     * Lowercase, trim and strip accents so "Français" matches "francais".
+     */
+    function normalizeLabel(label) {
+        return label
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    /*
+     * A transcript exists only if the video has a metadata track with
+     * one of the labels above.
      */
     function hasDescriptionTrack() {
         var tracks = (player.mediainfo && player.mediainfo.text_tracks) || [];
@@ -15,7 +40,7 @@ videojs.registerPlugin('bc_player7_controlbar', function () {
             return track &&
                 track.kind === 'metadata' &&
                 typeof track.label === 'string' &&
-                track.label.trim().toLowerCase() === 'description';
+                TRANSCRIPT_LABELS.indexOf(normalizeLabel(track.label)) !== -1;
         });
     }
 

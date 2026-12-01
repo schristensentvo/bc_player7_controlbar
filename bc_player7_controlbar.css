@@ -16,7 +16,6 @@
 
 /* The JS companion physically moves Transcript before Chromecast for DOM/tab order. */
 .video-js .vjs-transcript-control {
-    order: 16 !important;
     transform: translateY(-2px);
 }
 

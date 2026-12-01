@@ -108,6 +108,9 @@ videojs.registerPlugin('bc_player7_controlbar', function () {
     // Re-check on every video load (covers playlists and video changes).
     player.on('loadstart', updateTranscriptVisibility);
     player.on('loadedmetadata', updateTranscriptVisibility);
+    
+    // Re-sync position if Player 7 re-lays out the control bar.
+     player.on(['playerresize', 'fullscreenchange'], positionTranscriptButton);
 
     player.ready(function () {
         updateTranscriptVisibility();

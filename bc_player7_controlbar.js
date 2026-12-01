@@ -89,6 +89,19 @@ videojs.registerPlugin('bc_player7_controlbar', function () {
             controlBar.insertBefore(transcriptButton, chromecastButton);
         }
 
+        /*
+         * Give Transcript the same order number as Chromecast. Because
+         * Transcript sits directly before Chromecast in the DOM, an equal
+         * order keeps it immediately to Chromecast's left. This keeps
+         * working if Player 7 renumbers its controls (for example when
+         * skip buttons are turned on).
+         */
+        transcriptButton.style.setProperty(
+            'order',
+            getComputedStyle(chromecastButton).order,
+            'important'
+        );
+
         return true;
     }
 

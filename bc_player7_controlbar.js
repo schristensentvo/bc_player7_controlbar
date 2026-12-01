@@ -56,6 +56,19 @@ videojs.registerPlugin('bc_player7_controlbar', function () {
         }
     }
 
+    /*
+     * Position Transcript in the right-side control group.
+     *
+     * Returns:
+     *   'chromecast' - placed directly before Chromecast (final position)
+     *   'settings'   - Chromecast does not exist in this browser
+     *                  (e.g. Firefox, Safari), so placed directly
+     *                  after Settings instead
+     *   false        - Transcript or its anchor has not been created yet
+     *
+     * The element is moved in the DOM (not just visually), and given the
+     * same flex order as its anchor, so keyboard order matches visual order.
+     */
     function positionTranscriptButton() {
         var playerElement = player.el();
 
@@ -67,57 +80,82 @@ videojs.registerPlugin('bc_player7_controlbar', function () {
             '.vjs-transcript-control'
         );
 
+        if (!transcriptButton) {
+            return false;
+        }
+
         var chromecastButton = playerElement.querySelector(
             '.vjs-chromecast-receiver-button'
         );
 
-        if (!transcriptButton || !chromecastButton) {
-            return false;
+        // Preferred anchor: directly before Chromecast.
+        if (chromecastButton && chromecastButton.parentNode) {
+            if (transcriptButton.nextElementSibling !== chromecastButton) {
+                chromecastButton.parentNode.insertBefore(
+                    transcriptButton,
+                    chromecastButton
+                );
+            }
+
+            transcriptButton.style.setProperty(
+                'order',
+                window.getComputedStyle(chromecastButton).order,
+                'important'
+            );
+
+            return 'chromecast';
         }
 
-        var controlBar = chromecastButton.parentNode;
-
-        if (!controlBar) {
-            return false;
-        }
-
-        /*
-         * Move the actual Transcript button immediately before Chromecast.
-         * This keeps keyboard/DOM order consistent with visual order.
-         */
-        if (transcriptButton.nextElementSibling !== chromecastButton) {
-            controlBar.insertBefore(transcriptButton, chromecastButton);
-        }
-
-        /*
-         * Give Transcript the same order number as Chromecast. Because
-         * Transcript sits directly before Chromecast in the DOM, an equal
-         * order keeps it immediately to Chromecast's left. This keeps
-         * working if Player 7 renumbers its controls (for example when
-         * skip buttons are turned on).
-         */
-        transcriptButton.style.setProperty(
-            'order',
-            getComputedStyle(chromecastButton).order,
-            'important'
+        // Fallback anchor: directly after Settings.
+        var settingsWrapper = playerElement.querySelector(
+            '.vjs-settings-button-wrapper'
         );
 
-        return true;
+        if (settingsWrapper && settingsWrapper.parentNode) {
+            if (settingsWrapper.nextElementSibling !== transcriptButton) {
+                settingsWrapper.parentNode.insertBefore(
+                    transcriptButton,
+                    settingsWrapper.nextElementSibling
+                );
+            }
+
+            transcriptButton.style.setProperty(
+                'order',
+                window.getComputedStyle(settingsWrapper).order,
+                'important'
+            );
+
+            return 'settings';
+        }
+
+        return false;
     }
 
     // Re-check on every video load (covers playlists and video changes).
     player.on('loadstart', updateTranscriptVisibility);
     player.on('loadedmetadata', updateTranscriptVisibility);
 
+    // Re-sync position if Player 7 re-lays out the control bar.
+    player.on(['playerresize', 'fullscreenchange'], function () {
+        positionTranscriptButton();
+    });
+
     player.ready(function () {
         updateTranscriptVisibility();
 
-        if (positionTranscriptButton()) {
+        // Already in the final position.
+        if (positionTranscriptButton() === 'chromecast') {
             return;
         }
 
+        /*
+         * Keep watching in case Transcript or Chromecast is created later.
+         * Stop once Transcript is placed before Chromecast. In browsers
+         * without Google Cast, Chromecast never appears, so the Settings
+         * fallback stays in place and the observer stops at the timeout.
+         */
         observer = new MutationObserver(function () {
-            if (positionTranscriptButton()) {
+            if (positionTranscriptButton() === 'chromecast') {
                 observer.disconnect();
                 observer = null;
 
